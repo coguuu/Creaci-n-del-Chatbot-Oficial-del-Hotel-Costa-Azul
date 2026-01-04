@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chatbot Hotel Costa Azul</title>
+    <style>
+        /* ESTILOS (CSS) - La apariencia de la APP */
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f0f2f5;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+        }
+
+        /* Contenedor principal estilo móvil */
+        .chat-container {
+            width: 380px;
+            height: 650px;
+            background-color: white;
+            border-radius: 20px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            border: 1px solid #ccc;
+        }
+
+        /* Cabecera */
+        .header {
+            background-color: #0056b3; /* Azul corporativo */
+            color: white;
+            padding: 20px;
+            text-align: center;
+            font-size: 18px;
+            font-weight: bold;
+        }
+
+        /* Área de mensajes */
+        .chat-box {
+            flex: 1;
+            padding: 15px;
+            overflow-y: auto; /* Scroll automático */
+            background-color: #e5ddd5;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        /* Burbujas de chat */
+        .message {
+            max-width: 80%;
+            padding: 10px 15px;
+            border-radius: 15px;
+            font-size: 14px;
+            line-height: 1.4;
+            position: relative;
+            word-wrap: break-word;
+        }
+
+        .bot-message {
+            background-color: white;
+            color: #333;
+            align-self: flex-start; /* Izquierda */
+            border-bottom-left-radius: 2px;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.1);
+        }
+
+        .user-message {
+            background-color: #dcf8c6; /* Verde tipo WhatsApp */
+            color: #333;
+            align-self: flex-end; /* Derecha */
+            border-bottom-right-radius: 2px;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.1);
+        }
+
+        /* Chips / Botones rápidos */
+        .chips-container {
+            padding: 10px;
+            display: flex;
+            gap: 5px;
+            overflow-x: auto;
+            background-color: #f9f9f9;
+            border-top: 1px solid #ddd;
+        }
+
+        .chip {
+            background-color: #e0e0e0;
+            border: none;
+            border-radius: 15px;
+            padding: 8px 12px;
+            font-size: 12px;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: background 0.2s;
+        }
+
+        .chip:hover {
+            background-color: #ccc;
+        }
+
+        /* Área de input */
+        .input-area {
+            display: flex;
+            padding: 10px;
+            background-color: white;
+            border-top: 1px solid #ddd;
+        }
+
+        input[type="text"] {
+            flex: 1;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 20px;
+            outline: none;
+        }
+
+        button.send-btn {
+            background-color: #0056b3;
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            margin-left: 10px;
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        button.send-btn:hover {
+            background-color: #004494;
+        }
+
+        /* Animación de "Escribiendo..." */
+        .typing {
+            font-style: italic;
+            color: #888;
+            font-size: 12px;
+            margin-left: 15px;
+            margin-bottom: 5px;
+            display: none;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="chat-container">
+        <div class="header">
+            Hotel Costa Azul 🌊
+        </div>
+        
+        <div class="chat-box" id="chatBox">
+            </div>
+
+        <div class="typing" id="typingIndicator">Escribiendo...</div>
+
+        <div class="chips-container">
+            <button class="chip" onclick="enviarMensajeChip('Horarios')">⏰ Horarios</button>
+            <button class="chip" onclick="enviarMensajeChip('Servicios')">🏊 Servicios</button>
+            <button class="chip" onclick="enviarMensajeChip('Habitaciones')">🛏️ Habitaciones</button>
+            <button class="chip" onclick="enviarMensajeChip('Recomendaciones')">📍 Qué hacer</button>
+            <button class="chip" onclick="enviarMensajeChip('Hablar con persona')">👤 Recepción</button>
+        </div>
+
+        <div class="input-area">
+            <input type="text" id="userInput" placeholder="Escribe tu consulta..." onkeypress="checkEnter(event)">
+            <button class="send-btn" onclick="procesarUsuario()">➤</button>
+        </div>
+    </div>
+
+    <script>
+        // LÓGICA (JAVASCRIPT) - El cerebro del Bot
+
+        const chatBox = document.getElementById('chatBox');
+        const userInput = document.getElementById('userInput');
+        const typingIndicator = document.getElementById('typingIndicator');
+
+        // 1. Saludo inicial al cargar
+        window.onload = () => {
+            setTimeout(() => {
+                agregarMensajeBot("¡Hola! Bienvenido al Hotel Costa Azul 🌊. Soy tu asistente virtual. ¿En qué puedo ayudarte hoy?");
+            }, 500);
+        };
+
+        // Función para detectar tecla Enter
+        function checkEnter(event) {
+            if (event.key === "Enter") {
+                procesarUsuario();
+            }
+        }
+
+        // Función cuando se pulsa un Chip
+        function enviarMensajeChip(texto) {
+            userInput.value = texto;
+            procesarUsuario();
+        }
+
+        // Función principal de procesamiento
+        function procesarUsuario() {
+            const textoUsuario = userInput.value.trim();
+            if (textoUsuario === "") return;
+
+            // 1. Mostrar mensaje del usuario
+            agregarMensajeUsuario(textoUsuario);
+            userInput.value = "";
+
+            // 2. Simular "Escribiendo..."
+            typingIndicator.style.display = "block";
+            chatBox.scrollTop = chatBox.scrollHeight;
+
+            // 3. Esperar un poco y responder (Simular pensamiento)
+            setTimeout(() => {
+                typingIndicator.style.display = "none";
+                const respuesta = obtenerRespuesta(textoUsuario.toLowerCase());
+                agregarMensajeBot(respuesta);
+            }, 1000); // 1 segundo de retraso
+        }
+
+        // --- LÓGICA DE INTELIGENCIA (Base de Conocimiento) ---
+        function obtenerRespuesta(input) {
+            
+            // INTENCION: SALUDO
+            if (input.includes("hola") || input.includes("buenos") || input.includes("buenas")) {
+                return "¡Hola! ¿Cómo estás? Pregúntame sobre nuestros horarios, habitaciones o servicios.";
+            }
+
+            // INTENCION: HORARIOS (Check-in, Desayuno)
+            if (input.includes("horario") || input.includes("check") || input.includes("salida") || input.includes("entrada") || input.includes("desayuno")) {
+                return "⏰ <b>Horarios del Hotel:</b><br>- Check-in: Desde las 14:00.<br>- Check-out: Hasta las 12:00.<br>- Desayuno: 07:30 a 10:30.<br>- Restaurante: 13:00 a 15:30 y 20:00 a 22:30.";
+            }
+
+            // INTENCION: SERVICIOS (Wifi, Parking, Piscina, Mascotas)
+            if (input.includes("wifi") || input.includes("internet")) {
+                return "📶 El Wifi es gratuito de alta velocidad en todo el hotel y las habitaciones.";
+            }
+            if (input.includes("parking") || input.includes("coche") || input.includes("aparcamiento")) {
+                return "🚗 Disponemos de parking privado subterráneo. El coste es de 15€/día. No es necesario reservar.";
+            }
+            if (input.includes("piscina") || input.includes("spa") || input.includes("gimnasio")) {
+                return "🏊 Tenemos piscina exterior (abierta en temporada) y un Spa con gimnasio abierto todo el año de 09:00 a 21:00.";
+            }
+            if (input.includes("mascota") || input.includes("perro") || input.includes("gato") || input.includes("animal")) {
+                return "🐶 ¡Sí! Somos Pet Friendly. Aceptamos mascotas de hasta 10kg con un suplemento de 20€ por estancia.";
+            }
+            if (input.includes("servicio")) { // Pregunta genérica
+                return "Ofrecemos Piscina, Spa, Gimnasio, Parking privado, Restaurante mediterráneo y Wifi gratuito.";
+            }
+
+            // INTENCION: HABITACIONES (Precios, tipos)
+            if (input.includes("habitaci") || input.includes("cama") || input.includes("suite") || input.includes("reserva") || input.includes("precio") || input.includes("disponibilidad")) {
+                return "🛏️ <b>Nuestras Habitaciones:</b><br>- <b>Estándar:</b> Cama doble, baño privado.<br>- <b>Suite:</b> Vistas al mar, jacuzzi y salón.<br>- <b>Familiar:</b> Dos camas dobles y sofá cama.<br><br>Todas incluyen desayuno. La cancelación es gratuita hasta 24h antes.";
+            }
+
+            // INTENCION: RECOMENDACIONES (Qué hacer)
+            if (input.includes("hacer") || input.includes("visitar") || input.includes("turis") || input.includes("cerca") || input.includes("recomienda")) {
+                return "📍 <b>Te recomendamos visitar:</b><br>1. El Castillo de la Costa (a 10 min a pie).<br>2. Paseo Marítimo y Puerto.<br>3. Rutas de senderismo en la montaña azul.<br>¡Pregunta en recepción para mapas!";
+            }
+            if (input.includes("comer") || input.includes("cena") || input.includes("restaurante")) {
+                return "🍽️ Cerca del hotel te recomiendo 'La Taberna del Mar' para pescado fresco y 'Pizzería Bella' si prefieres algo informal.";
+            }
+
+            // INTENCION: HABLAR CON HUMANO
+            if (input.includes("humano") || input.includes("persona") || input.includes("recepci") || input.includes("problema") || input.includes("queja")) {
+                return "📞 Entendido. Te paso con un compañero de recepción.<br><br><i>(Sistema): Transfiriendo... Un agente te contactará en breve. Si es urgente, llama al 900-123-456.</i>";
+            }
+
+            // INTENCION: DESCONOCIDA (Fallback / Error)
+            return "😕 Lo siento, no he entendido tu pregunta. ¿Podrías reformularla?<br><br>Puedo ayudarte con:<br>- Horarios y Check-in<br>- Servicios (Wifi, Parking...)<br>- Tipos de habitación<br>- Recomendaciones turísticas";
+        }
+
+        // --- FUNCIONES DE INTERFAZ (UI) ---
+
+        function agregarMensajeUsuario(texto) {
+            const div = document.createElement('div');
+            div.className = 'message user-message';
+            div.textContent = texto;
+            chatBox.appendChild(div);
+            chatBox.scrollTop = chatBox.scrollHeight;
+        }
+
+        function agregarMensajeBot(textoHTML) {
+            const div = document.createElement('div');
+            div.className = 'message bot-message';
+            div.innerHTML = textoHTML; // Usamos innerHTML para permitir negritas y saltos de linea
+            chatBox.appendChild(div);
+            chatBox.scrollTop = chatBox.scrollHeight;
+        }
+
+    </script>
+</body>
+</html>
